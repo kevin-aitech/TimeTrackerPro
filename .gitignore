@@ -1,0 +1,7 @@
+AGENTS.md
+*.log
+__pycache__/
+.env
+AGENTS.md
+.DS_Store
+AGENTS.md
