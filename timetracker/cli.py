@@ -1,5 +1,5 @@
 import argparse
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import List
 
@@ -8,14 +8,29 @@ from .storage import FileStorage
 
 
 def _default_storage() -> FileStorage:
-    root = Path.home() / ".timetrackerpro"
-    return FileStorage(root / "entries.log")
+    base = Path.home() / ".timetrackerpro"
+    path = base / "entries.log"
+    return FileStorage(path)
 
 
 def cmd_log(args: argparse.Namespace) -> None:
     storage = _default_storage()
     now = datetime.now()
-    entry = TimeEntry(task=args.task, start=now, end=now, notes=args.note or "")
+    if args.duration:
+        try:
+            seconds = int(float(args.duration) * 60 * 60)
+        except ValueError:
+            raise SystemExit("Duration must be a number of hours, e.g. 1.5")
+        start = now - timedelta(seconds=seconds)
+    else:
+        start = now
+
+    entry = TimeEntry(
+        task=args.task,
+        start=start,
+        end=now,
+        notes=args.note or "",
+    )
     storage.append([entry])
     print(f"Logged {args.task!r} at {now.isoformat(timespec='seconds')}")
 
@@ -45,6 +60,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     log_parser = sub.add_parser("log", help="Log a finished time entry.")
     log_parser.add_argument("task", help="Short description of the task.")
+    log_parser.add_argument(
+        "-d",
+        "--duration",
+        help="Duration in hours (e.g. 1.5). If omitted, the entry is instantaneous.",
+    )
     log_parser.add_argument("-n", "--note", help="Optional note for this entry.")
     log_parser.set_defaults(func=cmd_log)
 
@@ -63,4 +83,3 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     func(args)
     return 0
-
