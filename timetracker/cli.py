@@ -5,6 +5,7 @@ from typing import List
 
 from .model import TimeEntry
 from .storage import FileStorage
+from .reporting import daily_totals
 
 
 def _default_storage() -> FileStorage:
@@ -51,6 +52,19 @@ def cmd_list(_: argparse.Namespace) -> None:
         )
 
 
+def cmd_summary(_: argparse.Namespace) -> None:
+    storage = _default_storage()
+    entries: List[TimeEntry] = storage.load()
+    if not entries:
+        print("No entries recorded yet.")
+        return
+
+    print("Daily totals:")
+    for day, seconds in daily_totals(entries):
+        hours = seconds / 3600.0
+        print(f"{day.isoformat()}  {hours:5.2f}h")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="timetracker",
@@ -70,6 +84,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     list_parser = sub.add_parser("list", help="List recorded entries.")
     list_parser.set_defaults(func=cmd_list)
+
+    summary_parser = sub.add_parser("summary", help="Show daily totals.")
+    summary_parser.set_defaults(func=cmd_summary)
 
     return parser
 
