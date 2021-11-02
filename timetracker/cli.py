@@ -1,17 +1,16 @@
 import argparse
 from datetime import datetime, timedelta
-from pathlib import Path
 from typing import List
 
 from .model import TimeEntry
+from .config import load_settings
 from .storage import FileStorage
 from .reporting import daily_totals
 
 
 def _default_storage() -> FileStorage:
-    base = Path.home() / ".timetrackerpro"
-    path = base / "entries.log"
-    return FileStorage(path)
+    settings = load_settings()
+    return FileStorage(settings.data_dir / "entries.log")
 
 
 def cmd_log(args: argparse.Namespace) -> None:
