@@ -6,6 +6,7 @@ from .model import TimeEntry
 from .config import load_settings
 from .storage import FileStorage
 from .reporting import daily_totals
+from .export import export_csv
 
 
 def _default_storage() -> FileStorage:
@@ -64,6 +65,18 @@ def cmd_summary(_: argparse.Namespace) -> None:
         print(f"{day.isoformat()}  {hours:5.2f}h")
 
 
+def cmd_export(args: argparse.Namespace) -> None:
+    storage = _default_storage()
+    entries: List[TimeEntry] = storage.load()
+    if not entries:
+        print("No entries recorded yet.")
+        return
+
+    target = args.path
+    export_csv(entries, Path(target))
+    print(f"Wrote {len(entries)} entries to {target}")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="timetracker",
@@ -86,6 +99,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     summary_parser = sub.add_parser("summary", help="Show daily totals.")
     summary_parser.set_defaults(func=cmd_summary)
+
+    export_parser = sub.add_parser("export", help="Export entries to CSV.")
+    export_parser.add_argument("path", help="Destination CSV file.")
+    export_parser.set_defaults(func=cmd_export)
 
     return parser
 
